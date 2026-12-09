@@ -30,6 +30,7 @@ class Request {
         $this->set('domain', $_SERVER['SERVER_NAME']);
         $this->set('port', $_SERVER['SERVER_PORT']);
         $this->set('host', $_SERVER['HTTP_HOST']);
+        $this->set('data', [...$_GET, ...$_POST]);
     }
 
     public function __serialize(): array

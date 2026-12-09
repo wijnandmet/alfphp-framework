@@ -14,11 +14,14 @@ class Route {
         require_once($path);
 
         $uri = '/' . Request::get('url');
-        if (isSet(self::$_routes[$uri])) {
-            return App::load(self::$_routes[$uri]);
+        $method = Request::get('method');
+        $routes = self::$_routes[$method] ?? [];
+
+        if (isSet($routes[$uri])) {
+            return App::load($routes[$uri]);
         }
 
-        foreach (self::$_routes as $route => $handler) {
+        foreach ($routes as $route => $handler) {
             if (strpos($route, '{') === false) {
                 continue;
             }
@@ -43,17 +46,20 @@ class Route {
         throw new \Exception('Route not found: ' . $uri);
     }
 
-    private function get($uri, $controller, $method= null)
+    private function get($uri, $controller, $method = null)
     {
         if ($method) {
             $controller = [$controller, $method];
         }
-        self::$_routes['/' . trim($uri, '/')] = $controller;
+        self::$_routes['GET']['/' . trim($uri, '/')] = $controller;
     }
 
-    private function post($uri, $controller)
+    private function post($uri, $controller, $method = null)
     {
-
+        if ($method) {
+            $controller = [$controller, $method];
+        }
+        self::$_routes['POST']['/' . trim($uri, '/')] = $controller;
     }
 
     private function resource($uri, $controller, $paramNames)

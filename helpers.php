@@ -98,13 +98,60 @@ if (!function_exists('debug')) {
 }
 
 if (!function_exists('dump')) {
-    function dump($value, $stop = true)
+    function dump($value, $stop = false)
     {
-        $html = '<pre>';
-        $html .= var_export($value, true);
-        $html .= '</pre>';
-		return $html;
+        debug($value, $stop);
     }
+}
+
+if (!function_exists('dd')) {
+    function dd($value)
+    {
+        debug($value, true);
+    }
+}
+
+if (!function_exists('redirect')) {
+	function redirect($url, $data = []) {
+		return new \ALF\Redirect($url, $data);
+	}
+}
+
+if (!function_exists('_flash_get')) {
+	function _flash_get($key, $default = null) {
+		if (session_status() !== PHP_SESSION_ACTIVE) {
+			session_start();
+		}
+
+		static $loaded = false;
+		if (!$loaded) {
+			$loaded = true;
+			if (!empty($_SESSION['__flash'])) {
+				foreach ($_SESSION['__flash'] as $k => $v) {
+					KeyValue::set('flash', $k, $v);
+				}
+				unset($_SESSION['__flash']);
+			}
+		}
+
+		return KeyValue::get('flash', $key) ?? $default;
+	}
+}
+
+if (!function_exists('old')) {
+	function old($key, $default = null) {
+		return _flash_get($key, $default);
+	}
+}
+
+if (!function_exists('errors')) {
+	function errors($field = null) {
+		$errors = _flash_get('errors', []);
+		if ($field === null) {
+			return $errors;
+		}
+		return $errors[$field][0] ?? null;
+	}
 }
 
 if (!function_exists('vite')) {
@@ -130,3 +177,6 @@ if (!function_exists('vite')) {
 	}
 }
 
+if (!function_exists('redirect')) {
+
+}

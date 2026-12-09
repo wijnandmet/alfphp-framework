@@ -50,6 +50,7 @@ class Query
 
 	public function table(string $table) {
 		$this->table = $table;
+		return $this;
 	}
 
 	public function where($key, $value, $type = '=') {
@@ -110,7 +111,7 @@ class Query
 		$params = [];
 
 		// SELECT
-		$select = '{$this->table}.*';
+		$select = $this->table . '.*';
 		if (!empty($querybuilder['select'])) {
 			$select = is_array($querybuilder['select'])
 				? implode(', ', $querybuilder['select'])
@@ -119,7 +120,7 @@ class Query
 		$query[] = "SELECT {$select}";
 
 		// FROM
-		if ($this->_mdl->table) {
+		if ($this->_mdl !== null && $this->_mdl->table) {
 			$this->table = $this->_mdl->table;
 		}
 		$query[] = "FROM {$this->table}";

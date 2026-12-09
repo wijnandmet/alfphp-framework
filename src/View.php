@@ -37,11 +37,17 @@ class View {
     }
 
     public function render() : string {
-		return $this->_twig->render($this->_file, $this->_vars);
+		$flatErrors = [];
+		foreach ((array) errors() as $messages) {
+			foreach ((array) $messages as $message) {
+				$flatErrors[] = $message;
+			}
+		}
+		return $this->_twig->render($this->_file, $this->_vars + ['errors' => $flatErrors]);
     }
 
 	private function addFrameworkMethods() {
-		$methods = ['lang', 'env', 'dump', 'vite'];
+		$methods = ['lang', 'env', 'dump', 'vite', 'errors', 'old'];
 		foreach ($methods AS $methodname) {
 			$this->_twig->addFunction(new TwigFunction($methodname, function ($asset) use ($methodname) {
 				$params = func_get_args();
