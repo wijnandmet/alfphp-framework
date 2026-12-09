@@ -1,6 +1,6 @@
 <?php
 
-namespace ALF\Traits;
+namespace ALF\traits;
 
 use Doctrine\Inflector\Inflector;
 use \Doctrine\Inflector\InflectorFactory;

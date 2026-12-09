@@ -1,7 +1,8 @@
 <?php
 namespace ALF;
 
-use \ALF\Traits\InstanceObject;
+use \ALF\traits\InstanceObject;
+
 class Request {
     use InstanceObject;
 
@@ -20,7 +21,7 @@ class Request {
     }
 
     function __construct() {
-        $this->set('url', trim($_SERVER['SCRIPT_NAME'], '/'));
+        $this->set('url', trim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '', '/'));
         if (!empty($_SERVER['QUERY_STRING'])) {
             parse_str($_SERVER['QUERY_STRING'], $queryArr);
         }

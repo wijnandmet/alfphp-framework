@@ -1,7 +1,7 @@
 <?php
 namespace ALF;
 
-use ALF\Traits\InstanceObject;
+use ALF\traits\InstanceObject;
 
 class Error
 {

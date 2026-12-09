@@ -1,6 +1,6 @@
 <?php
 
-namespace ALF\Database;
+namespace ALF\database;
 
 class Query
 {
@@ -203,12 +203,30 @@ class Query
 
 		$sql = implode(' ', $query);
 
-		$conn = new \PDO(env('DB_TYPE') . ":host=". env('DB_HOST') . ";dbname=" . env('DB_NAME'), env('DB_USERNAME'), env('DB_PASSWORD'));
-		$conn->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
 
-		$statement = $conn->prepare($sql);
-		$statement->execute($params);
+		$statement = $this->execute($sql, $params, 'get');
+        return $statement->fetchAll(\PDO::FETCH_ASSOC);
+    }
 
-		return $statement->fetchAll(\PDO::FETCH_ASSOC);
+    public function execute($query, array $params = null, string $type = null) {
+        try {
+            $conn = new \PDO(env('DB_TYPE') . ":host=". env('DB_HOST') . ";dbname=" . env('DB_NAME'), env('DB_USERNAME'), env('DB_PASSWORD'));
+            $conn->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+
+
+            // Direct interpolation for schema name (ensure $dbName is whitelisted/sanitized)
+
+            if ($type === null && empty($params)) {
+                $conn->exec($query);
+                return true;
+            }
+
+            $statement = $conn->prepare($query);
+            $statement->execute($params);
+
+            return $statement;
+        } catch (PDOException $e) {
+            throw new \RuntimeException('Query failed: ' . $e->getMessage(), 0, $e);
+        }
     }
 }

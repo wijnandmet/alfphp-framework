@@ -1,7 +1,7 @@
 <?php
 namespace ALF;
 
-use \ALF\Traits\InstanceObject;
+use \ALF\traits\InstanceObject;
 use \Twig\Environment;
 use \Twig\Loader\FilesystemLoader;
 use Twig\TwigFunction;
@@ -13,23 +13,30 @@ class View {
 	private array $_vars = [];
 	private string $_file;
 
-    private function load(string $path) {
-		$loader = new FilesystemLoader($_SERVER['DOCUMENT_ROOT'] . '/App/views/');
+    public function load(string $path) {
+        $path = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
+        $localPath = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $_SERVER['DOCUMENT_ROOT'] . '/app/views/');
+        $packagePath = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $_SERVER['DOCUMENT_ROOT'] . '/vendor/wijnandmet/alfphp-framework/src/views/');
+        $dir = $localPath;
+        if (!file_exists($localPath . ltrim($path, '/') . '.twig') && file_exists($packagePath . ltrim($path, '/') . '.twig')) {
+            $dir = $packagePath;
+        }
+		$loader = new FilesystemLoader($dir);
 		$this->_twig = new Environment($loader);
+        $this->_file = $path;
 		$this->addFrameworkMethods();
-		$this->_file = $path;
 		if (strpos($path, '.twig') === false) {
 			$this->_file .= '.twig';
 		}
         return $this;
     }
 
-    private function with($array) {
+    public function with($array) {
         $this->_vars = [...$array, ...$this->_vars];
         return $this;
     }
 
-    private function render() : string {
+    public function render() : string {
 		return $this->_twig->render($this->_file, $this->_vars);
     }
 

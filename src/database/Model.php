@@ -1,11 +1,11 @@
 <?php
 
-namespace ALF\Database;
+namespace ALF\database;
 
 
 class Model
 {
-	use \ALF\Traits\Inflator;
+	use \ALF\traits\Inflator;
 
     public string $table = '';
 
@@ -22,7 +22,9 @@ class Model
 		}
 	}
 
-
+    public static function model() {
+        return (new Query(static::class));
+    }
 
     public function hasOne(String $class, $columnname = null) {
         $mdl = new $class;

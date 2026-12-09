@@ -26,35 +26,33 @@
 </head>
 <body>
     <main>
-        <h1>404 Error</h1>
+        <h1>{{ lang('error.title', 'Error') }}</h1>
 
-        <?php if (env('DEBUG')) { ?>
-            <p><?php echo $error['message'];?></p>
+        {% if (env('DEBUG')) %}
+            <p>{{ error.message }} </p>
 
-            <h2>Trace</h2>
-            <table>
-                <thead>
+            {% if (error.trace) %}
+                <h2>Trace</h2>
+                <table>
+                    <thead>
                     <tr>
-                        <td>File</td>
-                        <td>Line</td>
+                        <td>{{ lang('error.file', 'File') }}</td>
+                        <td>{{ lang('error.linenumber', 'Line') }}</td>
                     </tr>
-                </thead>
-                <tbody>
-                    <?php
-                    foreach ($error['trace'] as $e) {
-                        echo '<tr>';
-                        echo '<td>' . ($e['file'] ?? '') . '</td>';
-                        echo '<td>' . ($e['line'] ?? '') . '</td>';
-                        echo '</tr>';
-                    }
-                    ?>
-                </tbody>
-            </table>
-        <?php } else {
-            ?>
-                <p>There is an unknown error.</p>
-            <?php
-        } ?>
+                    </thead>
+                    <tbody>
+                    {% for e in error.trace %}
+                        <tr>
+                            <td>{{ e.file }}</td>
+                            <td>({{ e.line }})</td>
+                        </tr>
+                    {%  endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        {% else %}
+            <p>{{ lang('error.description', 'There is an unknown error.') }}</p>
+        {% endif %}
     </main>
 </body>
 </html>

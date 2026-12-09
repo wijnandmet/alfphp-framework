@@ -2,7 +2,7 @@
 namespace ALF;
 
 use ALF\App;
-use ALF\Traits\InstanceObject;
+use ALF\traits\InstanceObject;
 
 class Route {
     use InstanceObject;
@@ -10,15 +10,29 @@ class Route {
     static $_routes = [];
 
     private function load() {
-        $path = rtrim($_SERVER['DOCUMENT_ROOT'], DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'App' . DIRECTORY_SEPARATOR . 'routes.php';
+        $path = rtrim($_SERVER['DOCUMENT_ROOT'], DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'routes.php';
         require_once($path);
 
         $uri = '/' . Request::get('url');
-        if (isSet( self::$_routes[$uri])) {
+        if (isSet(self::$_routes[$uri])) {
             return App::load(self::$_routes[$uri]);
         }
 
-        $resource_path = rtrim($_SERVER['DOCUMENT_ROOT'],'/') . '/App/resources/' . trim($uri, '/');
+        foreach (self::$_routes as $route => $handler) {
+            if (strpos($route, '{') === false) {
+                continue;
+            }
+
+            $pattern = preg_replace('/\{(\w+)\}/', '(?P<$1>[^/]+)', $route);
+            $pattern = '#^' . $pattern . '$#';
+
+            if (preg_match($pattern, $uri, $matches)) {
+                $params = array_filter($matches, 'is_string', ARRAY_FILTER_USE_KEY);
+                return App::load($handler, $params);
+            }
+        }
+
+        $resource_path = rtrim($_SERVER['DOCUMENT_ROOT'],'/') . '/app/resources/' . trim($uri, '/');
         if (file_exists($resource_path)) {
             ob_clean();
             $content = file_get_contents($resource_path);

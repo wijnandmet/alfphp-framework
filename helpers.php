@@ -61,7 +61,7 @@ if (!function_exists('lang')) {
 if (!function_exists('view')) {
 	function view(string $file)
 	{
-		$view = \ALF\View::load($file);
+		$view = (new \ALF\View)->load($file);
 		return $view;
 	}
 }
