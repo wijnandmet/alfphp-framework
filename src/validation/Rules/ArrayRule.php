@@ -1,8 +1,8 @@
 <?php
-namespace ALF\Validation\Rules;
+namespace ALF\Validation\rules;
 
-class StringRule {
+class ArrayRule {
     public function validate(mixed $value, array $params, array $data, string $field) {
-        return is_string($value);
+        return is_array($value);
     }
 }

@@ -1,17 +1,17 @@
 <?php
-namespace ALF\Validation\Rules;
+namespace ALF\Validation\rules;
 
-class MaxRule {
+class MinRule {
     public function validate(mixed $value, array $params, array $data, string $field) {
-        $max = $params[0] ?? 0;
+        $min = $params[0] ?? 0;
         if (is_numeric($value) && !is_string($value)) {
-            return $value <= $max;
+            return $value >= $min;
         }
         if (is_string($value)) {
-            return mb_strlen($value) <= $max;
+            return mb_strlen($value) >= $min;
         }
         if (is_array($value)) {
-            return count($value) <= $max;
+            return count($value) >= $min;
         }
         return false;
     }

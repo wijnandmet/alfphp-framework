@@ -24,12 +24,12 @@ class Query
 
 	public function first() {
 		$item = $this->limit(1)->get();
-		return $item[0];
+		return $item[0] ?? null;
 	}
 
 	public function last() {
 		$item = $this->order('id', 'DESC')->limit(1)->get();
-		return $item[0];
+		return $item[0] ?? null;
 	}
 
 	public function get() {
@@ -39,7 +39,9 @@ class Query
 			$list = [];
 			if (!empty($results)) {
 				foreach ($results AS $result) {
-					$list[] = (clone $this->_mdl)->fill($result);
+					$model = clone $this->_mdl;
+					$model->_data = $result;
+					$list[] = $model;
 				}
 			}
 			return $list;
@@ -89,16 +91,59 @@ class Query
 	}
 
 
-    public function save(ModelItem $model, $data) {
-        // update or insert
+    public function save(Model $model, array $data) {
+        if (!empty($data['id'])) {
+            return $this->update($model, $data, (int) $data['id']);
+        }
+        return $this->insert($model, $data);
     }
 
-    public function insert(ModelItem $model, array $data) {
+    public function insert(Model $model, array $data) {
+        $columns = array_keys($data);
+        $placeholders = [];
+        $params = [];
 
-        return $model;
+        foreach ($data as $i => $value) {
+            $ph = 'p' . $i;
+            $placeholders[] = ':' . $ph;
+            $params[$ph] = $value;
+        }
+
+        $sql = 'INSERT INTO `' . $model->table . '` (`' . implode('`,`', $columns) . '`) VALUES (' . implode(',', $placeholders) . ')';
+        $this->execute($sql, $params);
+
+        $id = (int) $this->execute('SELECT LAST_INSERT_ID()', null, 'get')->fetchColumn();
+        $model->_data['id'] = $id;
+
+        return $this->reload($model);
     }
 
-    public function update(ModelItem $model, array $data, int $id) {
+    public function update(Model $model, array $data, int $id) {
+        $sets = [];
+        $params = ['id' => $id];
+
+        foreach ($data as $column => $value) {
+            if ($column === 'id') {
+                continue;
+            }
+            $ph = 'p' . count($params);
+            $sets[] = "`{$column}` = :{$ph}";
+            $params[$ph] = $value;
+        }
+
+        if (!empty($sets)) {
+            $sql = 'UPDATE `' . $model->table . '` SET ' . implode(', ', $sets) . ' WHERE `id` = :id';
+            $this->execute($sql, $params);
+        }
+
+        return $this->reload($model);
+    }
+
+    private function reload(Model $model) {
+        $fresh = $this->where('id', $model->_data['id'] ?? null)->first();
+        if ($fresh !== null) {
+            $model->_data = $fresh->_data;
+        }
         return $model;
     }
 

@@ -47,17 +47,16 @@ class Model
         return null;
     }
 
-	public function fill($data) {
-		$this->_data = $data;
-		return $this;
+	public static function fill($data) {
+		$model = new static;
+		$model->_data = $data;
+        return $model->save();
 	}
 
 	public function save() {
-        // @todo save!
-        $data = $this->_data;
-		debug('save', $data);
-        // do query -> execute
-    }
+		return (new Query(static::class))
+            ->save($this, $this->_data);
+	}
 
     private function getTable() {
         return $this->table;
@@ -75,4 +74,23 @@ class Model
 	public function __set($key, $value) {
 		$this->_data[$key] = $value;
 	}
+
+    public static function __callStatic($name, $arguments)
+    {
+        $instance = new static;
+        if (method_exists($instance, $name)) {
+            return $instance->$name(...$arguments);
+        }
+
+        throw new \Exception('Could not load ' . $name . ' of class ' . static::class . ' because it does not exist');
+    }
+
+    public function __call($name, $arguments)
+    {
+        if (method_exists($this, $name)) {
+            return $this->$name(...$arguments);
+        }
+
+        throw new \Exception('Could not load ' . $name . ' of class ' . __CLASS__ . ' because it does not exist');
+    }
 }

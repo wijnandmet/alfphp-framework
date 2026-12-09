@@ -1,8 +1,8 @@
 <?php
-namespace ALF\Validation\Rules;
+namespace ALF\Validation\rules;
 
-class NumericRule {
+class InRule {
     public function validate(mixed $value, array $params, array $data, string $field) {
-        return is_numeric($value);
+        return in_array($value, $params, true);
     }
 }

@@ -104,7 +104,7 @@ class Validation {
         }
 
         // built-in rule from the framework
-        $frameworkClass = '\\ALF\\Validation\\Rules\\' . $studly . 'Rule';
+        $frameworkClass = '\\ALF\\validation\\Rules\\' . $studly . 'Rule';
         if (class_exists($frameworkClass)) {
             $instance = new $frameworkClass;
             return $instance->validate($value, $params, $data, $field);

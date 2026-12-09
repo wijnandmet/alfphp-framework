@@ -144,6 +144,12 @@ if (!function_exists('old')) {
 	}
 }
 
+if (!function_exists('messages')) {
+	function messages($key = null, $default = null) {
+		return _flash_get($key, $default);
+	}
+}
+
 if (!function_exists('errors')) {
 	function errors($field = null) {
 		$errors = _flash_get('errors', []);

@@ -1,5 +1,5 @@
 <?php
-namespace ALF\Validation\Rules;
+namespace ALF\Validation\rules;
 
 use ALF\database\Query;
 

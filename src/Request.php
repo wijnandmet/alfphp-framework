@@ -31,6 +31,8 @@ class Request {
         $this->set('port', $_SERVER['SERVER_PORT']);
         $this->set('host', $_SERVER['HTTP_HOST']);
         $this->set('data', [...$_GET, ...$_POST]);
+        $this->set('getData', $_GET);
+        $this->set('postData', $_POST);
     }
 
     public function __serialize(): array

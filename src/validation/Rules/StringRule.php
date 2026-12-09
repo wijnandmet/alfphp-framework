@@ -1,8 +1,8 @@
 <?php
-namespace ALF\Validation\Rules;
+namespace ALF\Validation\rules;
 
-class NotInRule {
+class StringRule {
     public function validate(mixed $value, array $params, array $data, string $field) {
-        return !in_array($value, $params, true);
+        return is_string($value);
     }
 }

@@ -1,5 +1,5 @@
 <?php
-namespace ALF\Validation\Rules;
+namespace ALF\Validation\rules;
 
 class BooleanRule {
     public function validate(mixed $value, array $params, array $data, string $field) {
