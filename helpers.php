@@ -206,3 +206,21 @@ if (!function_exists('singular')) {
 		return $inflector->singularize($word);
 	}
 }
+
+if (!function_exists('csrf_token')) {
+	function csrf_token(): string {
+		if (session_status() !== PHP_SESSION_ACTIVE) {
+			session_start();
+		}
+		if (empty($_SESSION['_csrf'])) {
+			$_SESSION['_csrf'] = bin2hex(random_bytes(32));
+		}
+		return $_SESSION['_csrf'];
+	}
+}
+
+if (!function_exists('csrf_field')) {
+	function csrf_field(): string {
+		return '<input type="hidden" name="_csrf" value="' . csrf_token() . '">';
+	}
+}

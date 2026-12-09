@@ -19,4 +19,11 @@ class RouteRegistration {
     public function guards($guards) {
         return $this->guard($guards);
     }
+
+    public function withoutCsrf() {
+        foreach ($this->_targets as [$method, $uri]) {
+            Route::exemptCsrf($method, $uri);
+        }
+        return $this;
+    }
 }

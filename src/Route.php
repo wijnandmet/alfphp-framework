@@ -12,6 +12,7 @@ class Route {
     static $_prefixStack = [];
     static $_guardStack = [];
     static $_fallback = null;
+    static $_csrfExempt = [];
 
     public static function routes() {
         $root = PHP_SAPI === 'cli' ? getcwd() : $_SERVER['DOCUMENT_ROOT'];
@@ -72,7 +73,14 @@ class Route {
     }
 
     private function dispatch($method, $routeKey, $handler, array $params = []) {
+        Request::set('routeParams', $params);
         $guards = self::$_guards[$method][$routeKey] ?? [];
+
+        if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+            && !isset(self::$_csrfExempt[$method][$routeKey])
+            && !in_array(CsrfGuard::class, $guards)) {
+            array_unshift($guards, CsrfGuard::class);
+        }
 
         $next = function() use ($handler, $params) {
             return App::load($handler, $params);
@@ -204,6 +212,10 @@ class Route {
             self::$_guards[$method][$uri],
             (array) $guards
         );
+    }
+
+    public static function exemptCsrf($method, $uri) {
+        self::$_csrfExempt[$method][$uri] = true;
     }
 
     private static function fullUri(string $uri): string {

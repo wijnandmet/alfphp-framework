@@ -13,7 +13,12 @@ class UniqueRule {
             return "The unique rule requires a table: unique:table,column";
         }
 
-        $results = (new Query())->table($table)->where($column, $value)->limit(1)->get();
+        $ignore = $params[2] ?? null;
+        $query = (new Query())->table($table)->where($column, $value);
+        if ($ignore !== null && $ignore !== '') {
+            $query->where('id', $ignore, '!=');
+        }
+        $results = $query->limit(1)->get();
         return empty($results);
     }
 }

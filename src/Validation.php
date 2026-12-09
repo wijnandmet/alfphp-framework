@@ -34,7 +34,7 @@ class Validation {
 
         foreach ($this->rules() as $field => $ruleString) {
             $value = $this->getValue($data, $field);
-            $rules = $this->parseRules($ruleString);
+            $rules = $this->resolveRouteParams($this->parseRules($ruleString));
 
             if ($this->isNullable($rules) && ($value === null || $value === '')) {
                 $this->_validated[$field] = $value;
@@ -93,6 +93,18 @@ class Validation {
                 $rules[trim($name)] = explode(',', $paramString);
             } else {
                 $rules[$rule] = [];
+            }
+        }
+        return $rules;
+    }
+
+    private function resolveRouteParams(array $rules): array {
+        $routeParams = Request::get('routeParams') ?? [];
+        foreach ($rules as $rule => $params) {
+            foreach ($params as $i => $param) {
+                if (is_string($param) && preg_match('/^\{(\w+)\}$/', $param, $m)) {
+                    $rules[$rule][$i] = $routeParams[$m[1]] ?? null;
+                }
             }
         }
         return $rules;

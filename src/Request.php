@@ -37,6 +37,7 @@ class Request {
         $this->set('data', [...$_GET, ...$_POST]);
         $this->set('getData', $_GET);
         $this->set('postData', $_POST);
+        $this->set('routeParams', []);
     }
 
     public function __serialize(): array

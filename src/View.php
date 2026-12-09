@@ -47,11 +47,10 @@ class View {
     }
 
 	private function addFrameworkMethods() {
-		$methods = ['lang', 'env', 'dump', 'vite', 'errors', 'old', 'messages'];
+		$methods = ['lang', 'env', 'dump', 'vite', 'errors', 'old', 'messages', 'csrf_token', 'csrf_field'];
 		foreach ($methods AS $methodname) {
-			$this->_twig->addFunction(new TwigFunction($methodname, function ($asset) use ($methodname) {
-				$params = func_get_args();
-				return call_user_func_array($methodname,$params);
+			$this->_twig->addFunction(new TwigFunction($methodname, function (...$params) use ($methodname) {
+				return call_user_func_array($methodname, $params);
 			}));
 		};
 	}
