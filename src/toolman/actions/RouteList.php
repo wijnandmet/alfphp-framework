@@ -30,6 +30,17 @@ class RouteList implements ActionInterface {
             }
         }
 
+        $fallback = Route::getFallback();
+        if ($fallback !== null) {
+            $handler = is_array($fallback) ? $fallback[0] . '@' . $fallback[1] : (string) $fallback;
+            $guardList = $guards['FALLBACK']['FALLBACK'] ?? [];
+            if (!empty($guardList)) {
+                $guardNames = array_map(fn($g) => (new \ReflectionClass($g))->getShortName(), $guardList);
+                $handler .= '  [' . implode(', ', $guardNames) . ']';
+            }
+            $rows[] = ['*', '*', $handler];
+        }
+
         $methodWidth = max(array_map(fn($r) => strlen($r[0]), $rows));
         $uriWidth = max(array_map(fn($r) => strlen($r[1]), $rows));
 

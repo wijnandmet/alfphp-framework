@@ -11,6 +11,7 @@ class Route {
     static $_guards = [];
     static $_prefixStack = [];
     static $_guardStack = [];
+    static $_fallback = null;
 
     public static function routes() {
         $root = PHP_SAPI === 'cli' ? getcwd() : $_SERVER['DOCUMENT_ROOT'];
@@ -22,6 +23,11 @@ class Route {
     public static function guards() {
         self::routes();
         return self::$_guards;
+    }
+
+    public static function getFallback() {
+        self::routes();
+        return self::$_fallback;
     }
 
     private function load() {
@@ -57,7 +63,11 @@ class Route {
             echo $content;
             exit;
         }
-		
+
+        if (self::$_fallback !== null) {
+            return $this->dispatch('FALLBACK', 'FALLBACK', self::$_fallback);
+        }
+
         throw new \Exception('Route not found: ' . $uri);
     }
 
@@ -154,6 +164,16 @@ class Route {
         }
 
         return new RouteRegistration($targets);
+    }
+
+    private static function fallback($controller, $method = null)
+    {
+        if ($method) {
+            $controller = [$controller, $method];
+        }
+        self::$_fallback = $controller;
+        self::$_guards['FALLBACK']['FALLBACK'] = self::$_guardStack;
+        return new RouteRegistration([['FALLBACK', 'FALLBACK']]);
     }
 
     private static function group(callable $callback) {
