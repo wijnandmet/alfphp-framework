@@ -112,7 +112,7 @@ if (!function_exists('dd')) {
 }
 
 if (!function_exists('redirect')) {
-	function redirect($url, $data = []) {
+	function redirect($url = null, $data = []) {
 		return new \ALF\Redirect($url, $data);
 	}
 }
@@ -185,4 +185,24 @@ if (!function_exists('vite')) {
 
 if (!function_exists('redirect')) {
 
+}
+
+if (!function_exists('plural')) {
+	function plural(string $word): string {
+		static $inflector = null;
+		if ($inflector === null) {
+			$inflector = \Doctrine\Inflector\InflectorFactory::create()->build();
+		}
+		return $inflector->pluralize($word);
+	}
+}
+
+if (!function_exists('singular')) {
+	function singular(string $word): string {
+		static $inflector = null;
+		if ($inflector === null) {
+			$inflector = \Doctrine\Inflector\InflectorFactory::create()->build();
+		}
+		return $inflector->singularize($word);
+	}
 }

@@ -26,7 +26,11 @@ class Request {
             parse_str($_SERVER['QUERY_STRING'], $queryArr);
         }
         $this->set('params', $queryArr ?? []);
-        $this->set('method', $_SERVER['REQUEST_METHOD']);
+        $method = $_SERVER['REQUEST_METHOD'];
+        if ($method === 'POST' && isset($_POST['_method'])) {
+            $method = strtoupper($_POST['_method']);
+        }
+        $this->set('method', $method);
         $this->set('domain', $_SERVER['SERVER_NAME']);
         $this->set('port', $_SERVER['SERVER_PORT']);
         $this->set('host', $_SERVER['HTTP_HOST']);

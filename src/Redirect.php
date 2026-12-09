@@ -3,12 +3,17 @@ namespace ALF;
 
 class Redirect {
 
-    private string $_url;
+    private ?string $_url;
     private array $_data = [];
 
-    public function __construct($url, $data = []) {
+    public function __construct($url = null, $data = []) {
         $this->_url = $url;
         $this->_data = $data;
+    }
+
+    public function back() {
+        $this->_url = $_SERVER['HTTP_REFERER'] ?? '/';
+        return $this;
     }
 
     public function with($data) {
@@ -25,7 +30,7 @@ class Redirect {
         }
 
         ob_clean();
-        header('Location: ' . $this->_url);
+        header('Location: ' . ($this->_url ?? '/'));
         exit;
     }
 

@@ -92,8 +92,9 @@ class Query
 
 
     public function save(Model $model, array $data) {
-        if (!empty($data['id'])) {
-            return $this->update($model, $data, (int) $data['id']);
+        $id = $data['id'] ?? $model->_data['id'] ?? null;
+        if (!empty($id)) {
+            return $this->update($model, $data, (int) $id);
         }
         return $this->insert($model, $data);
     }
@@ -136,6 +137,7 @@ class Query
             $this->execute($sql, $params);
         }
 
+        $model->_data['id'] = $id;
         return $this->reload($model);
     }
 
@@ -147,8 +149,9 @@ class Query
         return $model;
     }
 
-    public function delete(int $id) {
-
+    public function delete(Model $model, int $id) {
+        $this->execute('DELETE FROM `' . $model->table . '` WHERE `id` = :id', ['id' => $id]);
+        return true;
     }
 
     private function _get_query(array $querybuilder) {

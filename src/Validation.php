@@ -14,6 +14,17 @@ class Validation {
         return true;
     }
 
+    protected function table() {
+        $class = (new \ReflectionClass($this))->getShortName();
+        $name = preg_replace('/Validation$/', '', $class);
+        if ($name === '' || $name === null) {
+            return null;
+        }
+        $snake = strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $name));
+
+        return plural($snake);
+    }
+
     public function execute(): array {
         if (!$this->authorise()) {
             throw new \Exception('Not authorised');
@@ -114,8 +125,15 @@ class Validation {
     }
 
     private function message(string $rule, string $field, array $params): string {
-        $message = lang('validation.' . $rule, 'The ' . $field . ' field is invalid.');
-        $message = str_replace(':field', $field, $message);
+        $displayField = lang('attributes.*.' . $field, $field);
+
+        $table = $this->table();
+        if ($table !== null) {
+            $displayField = lang('attributes.' . $table . '.' . $field, $displayField);
+        }
+
+        $message = lang('validation.' . $rule, 'The ' . $displayField . ' field is invalid.');
+        $message = str_replace(':field', $displayField, $message);
 
         if (in_array($rule, ['in', 'not_in'], true)) {
             $message = str_replace(':param1', implode(', ', $params), $message);

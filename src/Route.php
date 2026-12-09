@@ -8,6 +8,21 @@ class Route {
     use InstanceObject;
 
     static $_routes = [];
+    static $_guards = [];
+    static $_prefixStack = [];
+    static $_guardStack = [];
+
+    public static function routes() {
+        $root = PHP_SAPI === 'cli' ? getcwd() : $_SERVER['DOCUMENT_ROOT'];
+        $path = rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'routes.php';
+        require_once($path);
+        return self::$_routes;
+    }
+
+    public static function guards() {
+        self::routes();
+        return self::$_guards;
+    }
 
     private function load() {
         $path = rtrim($_SERVER['DOCUMENT_ROOT'], DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'routes.php';
@@ -18,7 +33,7 @@ class Route {
         $routes = self::$_routes[$method] ?? [];
 
         if (isSet($routes[$uri])) {
-            return App::load($routes[$uri]);
+            return $this->dispatch($method, $uri, $routes[$uri]);
         }
 
         foreach ($routes as $route => $handler) {
@@ -31,7 +46,7 @@ class Route {
 
             if (preg_match($pattern, $uri, $matches)) {
                 $params = array_filter($matches, 'is_string', ARRAY_FILTER_USE_KEY);
-                return App::load($handler, $params);
+                return $this->dispatch($method, $route, $handler, $params);
             }
         }
 
@@ -46,24 +61,141 @@ class Route {
         throw new \Exception('Route not found: ' . $uri);
     }
 
-    private function get($uri, $controller, $method = null)
+    private function dispatch($method, $routeKey, $handler, array $params = []) {
+        $guards = self::$_guards[$method][$routeKey] ?? [];
+
+        $next = function() use ($handler, $params) {
+            return App::load($handler, $params);
+        };
+
+        foreach (array_reverse($guards) as $guard) {
+            $next = function() use ($guard, $next) {
+                $instance = new $guard;
+                return $instance->handle($next);
+            };
+        }
+
+        return $next();
+    }
+
+    private static function get($uri, $controller, $method = null)
     {
         if ($method) {
             $controller = [$controller, $method];
         }
-        self::$_routes['GET']['/' . trim($uri, '/')] = $controller;
+        $full = self::fullUri($uri);
+        self::$_routes['GET'][$full] = $controller;
+        self::$_guards['GET'][$full] = self::$_guardStack;
+        return new RouteRegistration([['GET', $full]]);
     }
 
-    private function post($uri, $controller, $method = null)
+    private static function post($uri, $controller, $method = null)
     {
         if ($method) {
             $controller = [$controller, $method];
         }
-        self::$_routes['POST']['/' . trim($uri, '/')] = $controller;
+        $full = self::fullUri($uri);
+        self::$_routes['POST'][$full] = $controller;
+        self::$_guards['POST'][$full] = self::$_guardStack;
+        return new RouteRegistration([['POST', $full]]);
     }
 
-    private function resource($uri, $controller, $paramNames)
+    private static function delete($uri, $controller, $method = null)
     {
+        if ($method) {
+            $controller = [$controller, $method];
+        }
+        $full = self::fullUri($uri);
+        self::$_routes['DELETE'][$full] = $controller;
+        self::$_guards['DELETE'][$full] = self::$_guardStack;
+        return new RouteRegistration([['DELETE', $full]]);
+    }
 
+    private static function resource($uri, $controller)
+    {
+        return self::registerResourceRoutes($uri, $controller, false);
+    }
+
+    private static function apiResource($uri, $controller)
+    {
+        return self::registerResourceRoutes($uri, $controller, true);
+    }
+
+    private static function registerResourceRoutes($uri, $controller, bool $api)
+    {
+        $uri = '/' . trim($uri, '/');
+        $param = self::resourceParam($uri);
+        $targets = [];
+
+        $targets[] = ['GET', self::fullUri($uri)];
+        $targets[] = ['GET', self::fullUri($uri . '/create')];
+        $targets[] = ['POST', self::fullUri($uri . '/create')];
+        $targets[] = ['GET', self::fullUri($uri . '/edit/{' . $param . '}')];
+        $targets[] = ['POST', self::fullUri($uri . '/edit/{' . $param . '}')];
+        $targets[] = ['GET', self::fullUri($uri . '/{' . $param . '}')];
+
+        if ($api) {
+            $targets[] = ['DELETE', self::fullUri($uri . '/{' . $param . '}')];
+        } else {
+            $targets[] = ['GET', self::fullUri($uri . '/delete/{' . $param . '}')];
+        }
+
+        self::get($uri, $controller, 'index');
+        self::get($uri . '/create', $controller, 'create');
+        self::post($uri . '/create', $controller, 'store');
+        self::get($uri . '/edit/{' . $param . '}', $controller, 'edit');
+        self::post($uri . '/edit/{' . $param . '}', $controller, 'update');
+        self::get($uri . '/{' . $param . '}', $controller, 'show');
+
+        if ($api) {
+            self::delete($uri . '/{' . $param . '}', $controller, 'destroy');
+        } else {
+            self::get($uri . '/delete/{' . $param . '}', $controller, 'destroy');
+        }
+
+        return new RouteRegistration($targets);
+    }
+
+    private static function group(callable $callback) {
+        return new RouteGroup($callback);
+    }
+
+    public static function pushPrefix(string $prefix) {
+        self::$_prefixStack[] = $prefix;
+    }
+
+    public static function popPrefix() {
+        array_pop(self::$_prefixStack);
+    }
+
+    public static function pushGuard($guard) {
+        self::$_guardStack[] = $guard;
+    }
+
+    public static function popGuard() {
+        array_pop(self::$_guardStack);
+    }
+
+    public static function addGuard($method, $uri, $guards) {
+        if (!isset(self::$_guards[$method][$uri])) {
+            self::$_guards[$method][$uri] = [];
+        }
+        self::$_guards[$method][$uri] = array_merge(
+            self::$_guards[$method][$uri],
+            (array) $guards
+        );
+    }
+
+    private static function fullUri(string $uri): string {
+        $uri = trim($uri, '/');
+        $prefix = rtrim(implode('', self::$_prefixStack), '/');
+        return '/' . trim($prefix . '/' . $uri, '/');
+    }
+
+    private static function resourceParam(string $uri): string
+    {
+        $segment = basename($uri);
+        $segment = singular(str_replace(['-', ' '], '_', $segment));
+        return strtolower($segment);
     }
 }
