@@ -4,10 +4,10 @@ namespace ALF\Toolman\Actions;
 use ALF\database\Query;
 use ALF\toolman\ActionInterface;
 
-class MigrateReverse extends Query implements ActionInterface {
+class DatabaseReverseLastUpdate extends Query implements ActionInterface {
 
     public function handle(...$args):void {
-        $path = getcwd() . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'databases' . DIRECTORY_SEPARATOR . 'migrations';
+        $path = getcwd() . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'databases' . DIRECTORY_SEPARATOR . 'updates';
 
         $batch = isset($args[0]) ? (int) $args[0] : null;
 
@@ -58,7 +58,7 @@ class MigrateReverse extends Query implements ActionInterface {
                 } elseif (is_string($down)) {
                     $this->execute($down);
                 } else {
-                    throw new \RuntimeException('Migration has no down() defined');
+                    throw new \RuntimeException('Update has no down() defined');
                 }
 
                 $this->execute('DELETE FROM `migrations` WHERE `migration` = ?', [$name]);

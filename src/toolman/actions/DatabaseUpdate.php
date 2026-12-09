@@ -4,10 +4,10 @@ namespace ALF\Toolman\Actions;
 use ALF\database\Query;
 use ALF\toolman\ActionInterface;
 
-class Migrate extends Query implements ActionInterface {
+class DatabaseUpdate extends Query implements ActionInterface {
 
     public function handle(...$args):void {
-        $path = getcwd() . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'databases' . DIRECTORY_SEPARATOR . 'migrations';
+        $path = getcwd() . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'databases' . DIRECTORY_SEPARATOR . 'updates';
 
         // 1. Zorg dat de migrations tabel bestaat
         $this->execute(
@@ -30,7 +30,7 @@ class Migrate extends Query implements ActionInterface {
         sort($files);
 
         if (empty($files)) {
-            echo 'Nothing to migrate' . PHP_EOL;
+            echo 'Nothing to update' . PHP_EOL;
             return;
         }
 
@@ -58,7 +58,7 @@ class Migrate extends Query implements ActionInterface {
                 $up = is_array($migration) ? ($migration['up'] ?? null) : $migration;
             }
 
-            echo "Migrating: {$name} ... ";
+            echo "Updating: {$name} ... ";
 
             try {
                 if (is_callable($up)) {
@@ -66,7 +66,7 @@ class Migrate extends Query implements ActionInterface {
                 } elseif (is_string($up)) {
                     $this->execute($up);
                 } else {
-                    throw new \RuntimeException('Migration has no up() defined');
+                    throw new \RuntimeException('Update has no up() defined');
                 }
 
                 $this->execute(
@@ -83,10 +83,10 @@ class Migrate extends Query implements ActionInterface {
         }
 
         if ($number === 0) {
-            echo 'Nothing to migrate' . PHP_EOL;
+            echo 'Nothing to update' . PHP_EOL;
             return;
         }
 
-        echo 'Migrated successfully' . PHP_EOL;
+        echo 'Updated successfully' . PHP_EOL;
     }
 }
