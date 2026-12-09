@@ -53,9 +53,9 @@ class Model
         return $model->save();
 	}
 
-	public function save() {
+	public function save($data) {
 		return (new Query(static::class))
-            ->save($this, $this->_data);
+            ->update($this, $data, $this->_data['id']);
 	}
 
     private function getTable() {
