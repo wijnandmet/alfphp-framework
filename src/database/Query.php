@@ -50,6 +50,7 @@ class Query
 					$list[] = $model;
 				}
 			}
+			\ALF\Debug::model(get_class($this->_mdl), count($list));
 			$this->eagerLoad($list);
 			return $list;
 		}
@@ -353,14 +354,17 @@ class Query
     public function execute($query, ?array $params = null, ?string $type = null) {
         try {
             $conn = self::connection();
+            $start = microtime(true);
 
             if ($type === null && empty($params)) {
-                $conn->exec($query);
+                $affected = $conn->exec($query);
+                \ALF\Debug::query($query, [], microtime(true) - $start, $affected);
                 return true;
             }
 
             $statement = $conn->prepare($query);
             $statement->execute($params);
+            \ALF\Debug::query($query, $params ?? [], microtime(true) - $start, $statement->rowCount());
 
             return $statement;
         } catch (PDOException $e) {

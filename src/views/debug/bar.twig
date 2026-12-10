@@ -1,0 +1,48 @@
+<div id="alf-debugbar" style="position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#1e1e2e;color:#cdd6f4;font:12px/1.5 monospace;border-top:2px solid #89b4fa">
+    <div style="padding:6px 12px;display:flex;gap:16px;flex-wrap:wrap;align-items:center">
+        <strong style="color:#89b4fa">ALF DEBUG</strong>
+        <span>{{ queries|length }} queries ({{ (queryTime * 1000)|round(1) }} ms)</span>
+        <span>{{ models|reduce((carry, count) => carry + count, 0) }} models ({{ models|length }} types)</span>
+        <span>total {{ (totalTime * 1000)|round(1) }} ms</span>
+        <span>{{ (memory * 10)|round(1) / 10 }} MB</span>
+        <span>{{ method }} {{ uri }}</span>
+    </div>
+
+    <details style="padding:0 12px 10px">
+        <summary style="cursor:pointer;color:#89b4fa">Details</summary>
+
+        <h4 style="margin:8px 0 4px;color:#89b4fa">Queries</h4>
+        <table style="border-collapse:collapse;width:100%">
+            <tr style="text-align:left;color:#a6adc8">
+                <th style="padding:2px 8px 2px 0">#</th>
+                <th style="padding:2px 8px 2px 0">Query</th>
+                <th style="padding:2px 8px 2px 0">Params</th>
+                <th style="padding:2px 8px 2px 0">Rows</th>
+                <th style="padding:2px 8px 2px 0">ms</th>
+            </tr>
+            {% for q in queries %}
+                <tr style="border-top:1px solid #313244;vertical-align:top">
+                    <td style="padding:2px 8px 2px 0">{{ loop.index }}</td>
+                    <td style="padding:2px 8px 2px 0;white-space:pre-wrap;max-width:60%">{{ q.sql }}</td>
+                    <td style="padding:2px 8px 2px 0">{{ q.params|json_encode }}</td>
+                    <td style="padding:2px 8px 2px 0">{{ q.rows ?? '-' }}</td>
+                    <td style="padding:2px 8px 2px 0">{{ (q.time * 1000)|round(2) }}</td>
+                </tr>
+            {% endfor %}
+        </table>
+
+        <h4 style="margin:8px 0 4px;color:#89b4fa">Models</h4>
+        <table style="border-collapse:collapse">
+            <tr style="text-align:left;color:#a6adc8">
+                <th style="padding:2px 12px 2px 0">Class</th>
+                <th style="padding:2px 0">Loaded</th>
+            </tr>
+            {% for class, count in models %}
+                <tr style="border-top:1px solid #313244">
+                    <td style="padding:2px 12px 2px 0">{{ class }}</td>
+                    <td style="padding:2px 0">{{ count }}</td>
+                </tr>
+            {% endfor %}
+        </table>
+    </details>
+</div>

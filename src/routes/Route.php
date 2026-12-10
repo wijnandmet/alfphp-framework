@@ -34,6 +34,7 @@ class Route {
     }
 
     private function load() {
+        \ALF\Debug::start();
         $path = rtrim($_SERVER['DOCUMENT_ROOT'], DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'routes.php';
         require_once($path);
 
@@ -42,7 +43,7 @@ class Route {
         $routes = self::$_routes[$method] ?? [];
 
         if (isSet($routes[$uri])) {
-            return $this->dispatch($method, $uri, $routes[$uri]);
+            return \ALF\Debug::inject($this->dispatch($method, $uri, $routes[$uri]));
         }
 
         foreach ($routes as $route => $handler) {
@@ -55,7 +56,7 @@ class Route {
 
             if (preg_match($pattern, $uri, $matches)) {
                 $params = array_filter($matches, 'is_string', ARRAY_FILTER_USE_KEY);
-                return $this->dispatch($method, $route, $handler, $params);
+                return \ALF\Debug::inject($this->dispatch($method, $route, $handler, $params));
             }
         }
 
@@ -68,7 +69,7 @@ class Route {
         }
 
         if (self::$_fallback !== null) {
-            return $this->dispatch('FALLBACK', 'FALLBACK', self::$_fallback);
+            return \ALF\Debug::inject($this->dispatch('FALLBACK', 'FALLBACK', self::$_fallback));
         }
 
         throw new \Exception('Route not found: ' . $uri);
