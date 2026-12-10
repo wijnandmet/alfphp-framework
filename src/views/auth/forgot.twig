@@ -1,0 +1,19 @@
+{% extends 'base.twig' %}
+
+{% set title = 'Wachtwoord vergeten' %}
+
+{% block main %}
+    <form action="/forgot-password" method="POST">
+        {{ csrf_field()|raw }}
+
+        <p>
+            <label>E-mail</label><br>
+            <input type="email" name="email" value="{{ old('email') }}" required>
+            {% if errors('email') %}<br><small>{{ errors('email') }}</small>{% endif %}
+        </p>
+
+        <button type="submit">Reset-link versturen</button>
+    </form>
+
+    <p><a href="/login">Terug naar inloggen</a></p>
+{% endblock %}

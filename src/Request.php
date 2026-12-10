@@ -38,6 +38,14 @@ class Request {
         $this->set('getData', $_GET);
         $this->set('postData', $_POST);
         $this->set('routeParams', []);
+
+        if (PHP_SAPI !== 'cli' && in_array($method, ['GET', 'HEAD'], true)) {
+            if (session_status() !== PHP_SESSION_ACTIVE) {
+                session_start();
+            }
+            $_SESSION['_previous_url'] = $_SESSION['_current_url'] ?? null;
+            $_SESSION['_current_url'] = $_SERVER['REQUEST_URI'] ?? '/';
+        }
     }
 
     public function __serialize(): array

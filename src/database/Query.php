@@ -28,12 +28,16 @@ class Query
 	}
 
 	public function last() {
-		$item = $this->order('id', 'DESC')->limit(1)->get();
+		$item = $this->order('id DESC')->limit(1)->get();
 		return $item[0] ?? null;
 	}
 
 	public function get() {
-		$results = $this->_get_query($this->_querybuilder);
+		$querybuilder = $this->_querybuilder;
+		if ($this->_mdl !== null && $this->_mdl->softDeletes) {
+			$querybuilder['where'][] = ['column' => 'deleted_at', 'value' => null, 'type' => 'IS NULL'];
+		}
+		$results = $this->_get_query($querybuilder);
 
 		if ($this->_mdl !== null) {
 			$list = [];
@@ -75,7 +79,10 @@ class Query
 	}
 
 	public function order(string $order) {
-		$this->_querybuilder['order'][] = $order;
+		$parts = preg_split('/\s+/', trim($order));
+		$column = $parts[0] ?? '';
+		$direction = strtoupper($parts[1] ?? 'ASC') === 'DESC' ? 'DESC' : 'ASC';
+		$this->_querybuilder['order'][$column] = $direction;
 		return $this;
 	}
 
@@ -90,8 +97,38 @@ class Query
 		return $this;
 	}
 
+	public function count(): int {
+		$qb = $this->_querybuilder;
+		$qb['select'] = 'COUNT(*) AS c';
+		$qb['limit'] = null;
+		$qb['offset'] = null;
+		$qb['order'] = [];
+		if ($this->_mdl !== null && $this->_mdl->softDeletes) {
+			$qb['where'][] = ['column' => 'deleted_at', 'value' => null, 'type' => 'IS NULL'];
+		}
+		$rows = $this->_get_query($qb);
+		return (int) ($rows[0]['c'] ?? 0);
+	}
+
+	public function paginate(int $perPage = 15): Paginator {
+		$params = \ALF\Request::get('params') ?? [];
+		$page = max(1, (int) ($params['page'] ?? 1));
+		$total = $this->count();
+		$lastPage = max(1, (int) ceil($total / $perPage));
+		$page = min($page, $lastPage);
+		$items = $this->limit($perPage, ($page - 1) * $perPage)->get();
+		return new Paginator($items, $total, $perPage, $page, $lastPage);
+	}
+
 
     public function save(Model $model, array $data) {
+        if ($model->timestamps) {
+            $data['updated_at'] = date('Y-m-d H:i:s');
+            $id = $data['id'] ?? $model->_data['id'] ?? null;
+            if (empty($id)) {
+                $data['created_at'] = $data['updated_at'];
+            }
+        }
         $id = $data['id'] ?? $model->_data['id'] ?? null;
         if (!empty($id)) {
             return $this->update($model, $data, (int) $id);
@@ -150,6 +187,13 @@ class Query
     }
 
     public function delete(Model $model, int $id) {
+        if ($model->softDeletes) {
+            $this->execute('UPDATE `' . $model->table . '` SET `deleted_at` = :deleted_at WHERE `id` = :id', [
+                'deleted_at' => date('Y-m-d H:i:s'),
+                'id' => $id,
+            ]);
+            return true;
+        }
         $this->execute('DELETE FROM `' . $model->table . '` WHERE `id` = :id', ['id' => $id]);
         return true;
     }
@@ -257,7 +301,7 @@ class Query
         return $statement->fetchAll(\PDO::FETCH_ASSOC);
     }
 
-    public function execute($query, array $params = null, string $type = null) {
+    public function execute($query, ?array $params = null, ?string $type = null) {
         try {
             $conn = new \PDO(env('DB_TYPE') . ":host=". env('DB_HOST') . ";dbname=" . env('DB_NAME'), env('DB_USERNAME'), env('DB_PASSWORD'));
             $conn->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);

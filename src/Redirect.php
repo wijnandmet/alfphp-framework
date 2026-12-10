@@ -12,7 +12,12 @@ class Redirect {
     }
 
     public function back() {
-        $this->_url = $_SERVER['HTTP_REFERER'] ?? '/';
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+        $this->_url = $_SESSION['_previous_url']
+            ?? $_SERVER['HTTP_REFERER']
+            ?? '/';
         return $this;
     }
 

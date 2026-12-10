@@ -9,7 +9,7 @@ class Languages {
     private function load() {
         // framework defaults (en) first, app languages override
         $this->loadDirectory(__DIR__ . DIRECTORY_SEPARATOR . 'languages' . DIRECTORY_SEPARATOR . 'en');
-        $this->loadDirectory($_SERVER['DOCUMENT_ROOT'] . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'languages' . DIRECTORY_SEPARATOR . env('LANG'));
+        $this->loadDirectory($_SERVER['DOCUMENT_ROOT'] . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'languages' . DIRECTORY_SEPARATOR . env('APP_BASE_LANG'));
     }
 
     private function loadDirectory(string $dir) {

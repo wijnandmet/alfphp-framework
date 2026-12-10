@@ -11,6 +11,10 @@ class Model
 
     public array $columns = [];
 
+    public bool $timestamps = true;
+
+    public bool $softDeletes = false;
+
 	public array $_data = [];
 
 	public function __construct() {

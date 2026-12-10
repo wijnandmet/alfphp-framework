@@ -1,0 +1,19 @@
+{% if paginator.hasPages() %}
+<nav class="pagination">
+    {% if paginator.currentPage > 1 %}
+        <a href="{{ paginator.url(paginator.currentPage - 1) }}" class="pagination-prev">&laquo; {{ lang('pagination.prev', 'Prev') }}</a>
+    {% endif %}
+
+    {% for p in pages %}
+        {% if p.dots %}
+            <span class="pagination-dots">&hellip;</span>
+        {% else %}
+            <a href="{{ p.url }}" class="pagination-page{{ p.active ? ' active' }}">{{ p.page }}</a>
+        {% endif %}
+    {% endfor %}
+
+    {% if paginator.hasMore() %}
+        <a href="{{ paginator.url(paginator.currentPage + 1) }}" class="pagination-next">{{ lang('pagination.next', 'Next') }} &raquo;</a>
+    {% endif %}
+</nav>
+{% endif %}

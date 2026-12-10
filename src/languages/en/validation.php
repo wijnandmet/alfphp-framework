@@ -23,5 +23,7 @@ return [
         'same' => 'The :field field must match :param1.',
         'different' => 'The :field field must differ from :param1.',
         'unique' => 'The :field field has already been taken.',
+        'file' => 'The :field field must be a valid uploaded file.',
+        'mimes' => 'The :field field must be a file of type: :param1.',
     ]
 ];

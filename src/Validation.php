@@ -34,6 +34,11 @@ class Validation {
 
         foreach ($this->rules() as $field => $ruleString) {
             $value = $this->getValue($data, $field);
+
+            if ($value === null && isset($_FILES[$field])) {
+                $value = upload($field);
+            }
+
             $rules = $this->resolveRouteParams($this->parseRules($ruleString));
 
             if ($this->isNullable($rules) && ($value === null || $value === '')) {
@@ -41,16 +46,25 @@ class Validation {
                 continue;
             }
 
-            foreach ($rules as $rule => $params) {
-                if ($rule === 'nullable') {
-                    continue;
+            $items = $this->isUploadList($value) ? $value : [$value];
+            $failed = false;
+
+            foreach ($items as $item) {
+                foreach ($rules as $rule => $params) {
+                    if ($rule === 'nullable') {
+                        continue;
+                    }
+
+                    $passed = $this->runRule($rule, $item, $params, $data, $field);
+
+                    if ($passed !== true) {
+                        $message = is_string($passed) ? $passed : $this->message($rule, $field, $params);
+                        $this->_errors[$field][] = $message;
+                        $failed = true;
+                        break;
+                    }
                 }
-
-                $passed = $this->runRule($rule, $value, $params, $data, $field);
-
-                if ($passed !== true) {
-                    $message = is_string($passed) ? $passed : $this->message($rule, $field, $params);
-                    $this->_errors[$field][] = $message;
+                if ($failed) {
                     break;
                 }
             }
@@ -112,6 +126,18 @@ class Validation {
 
     private function isNullable(array $rules): bool {
         return isset($rules['nullable']);
+    }
+
+    private function isUploadList(mixed $value): bool {
+        if (!is_array($value) || $value === []) {
+            return false;
+        }
+        foreach ($value as $item) {
+            if (!$item instanceof \ALF\Upload) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private function runRule(string $rule, mixed $value, array $params, array $data, string $field) {

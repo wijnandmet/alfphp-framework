@@ -224,3 +224,77 @@ if (!function_exists('csrf_field')) {
 		return '<input type="hidden" name="_csrf" value="' . csrf_token() . '">';
 	}
 }
+
+if (!function_exists('auth')) {
+	function auth(): \ALF\Auth {
+		static $auth = null;
+		return $auth ??= new \ALF\Auth;
+	}
+}
+
+if (!function_exists('download')) {
+	/**
+	 * Stream a file from public/storage as a download.
+	 * @param string $path  bijv. 'storage/uploads/x.pdf' of 'uploads/x.pdf'
+	 */
+	function download(string $path, ?string $filename = null): void {
+		$root = $_SERVER['DOCUMENT_ROOT'] ?? getcwd();
+		$storageRoot = realpath($root . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR . 'storage');
+
+		$relative = preg_replace('#^storage/#', '', ltrim($path, '/'));
+		$full = realpath($root . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . $relative);
+
+		if ($storageRoot === false || $full === false || !str_starts_with($full, $storageRoot) || !is_file($full)) {
+			http_response_code(404);
+			echo 'File not found';
+			exit;
+		}
+
+		$filename = $filename ?? basename($full);
+		$mime = mime_content_type($full) ?: 'application/octet-stream';
+
+		header('Content-Type: ' . $mime);
+		header('Content-Disposition: attachment; filename="' . str_replace('"', '', $filename) . '"');
+		header('Content-Length: ' . filesize($full));
+		header('X-Content-Type-Options: nosniff');
+		readfile($full);
+		exit;
+	}
+}
+
+if (!function_exists('upload')) {
+	/**
+	 * @return \ALF\Upload|\ALF\Upload[]|null
+	 */
+	function upload(string $field) {
+		if (empty($_FILES[$field])) {
+			return null;
+		}
+
+		$file = $_FILES[$field];
+
+		// multiple files: name/tmp_name/... zijn arrays
+		if (is_array($file['name'] ?? null)) {
+			$uploads = [];
+			foreach ($file['name'] as $i => $name) {
+				if ($name === '' && ($file['error'][$i] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+					continue;
+				}
+				$uploads[] = new \ALF\Upload([
+					'name' => $name,
+					'type' => $file['type'][$i] ?? '',
+					'tmp_name' => $file['tmp_name'][$i] ?? '',
+					'error' => $file['error'][$i] ?? UPLOAD_ERR_NO_FILE,
+					'size' => $file['size'][$i] ?? 0,
+				]);
+			}
+			return $uploads === [] ? null : $uploads;
+		}
+
+		if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE && ($file['name'] ?? '') === '') {
+			return null;
+		}
+
+		return new \ALF\Upload($file);
+	}
+}
