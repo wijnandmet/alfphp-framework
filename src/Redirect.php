@@ -26,7 +26,7 @@ class Redirect {
         return $this;
     }
 
-    public function send() {
+    public function send(): never {
         if (!empty($this->_data)) {
             if (session_status() !== PHP_SESSION_ACTIVE) {
                 session_start();
@@ -34,12 +34,10 @@ class Redirect {
             $_SESSION['__flash'] = array_merge($_SESSION['__flash'] ?? [], $this->_data);
         }
 
-        ob_clean();
+        if (ob_get_level() > 0) {
+            ob_clean();
+        }
         header('Location: ' . ($this->_url ?? '/'));
         exit;
-    }
-
-    public function __destruct() {
-        $this->send();
     }
 }

@@ -2,7 +2,7 @@
 
 namespace ALF\Database;
 
-use ALF\database\Query;
+use ALF\Database\Query;
 
 class Migrate extends Query
 {

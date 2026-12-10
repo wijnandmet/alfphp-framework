@@ -1,7 +1,7 @@
 <?php
 namespace ALF\Toolman\Actions;
 
-use ALF\toolman\ActionInterface;
+use ALF\Toolman\ActionInterface;
 
 class Install implements ActionInterface {
 

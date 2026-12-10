@@ -1,8 +1,10 @@
 <?php
-namespace ALF;
+namespace ALF\Routes;
 
 use ALF\App;
-use ALF\traits\InstanceObject;
+use ALF\Guards\CsrfGuard;
+use ALF\Request;
+use ALF\Traits\InstanceObject;
 
 class Route {
     use InstanceObject;

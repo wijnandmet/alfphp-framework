@@ -1,5 +1,5 @@
 <?php
-namespace ALF\toolman;
+namespace ALF\Toolman;
 
 interface ActionInterface {
     public function handle();

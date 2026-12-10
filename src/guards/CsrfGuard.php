@@ -1,5 +1,5 @@
 <?php
-namespace ALF;
+namespace ALF\Guards;
 
 class CsrfGuard extends Guard {
 

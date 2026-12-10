@@ -2,10 +2,10 @@
 
 namespace ALF\Controllers;
 
-use App\Validations\ForgotPasswordValidation;
-use App\Validations\LoginValidation;
-use App\Validations\RegisterValidation;
-use App\Validations\ResetPasswordValidation;
+use ALF\Validations\ForgotPasswordValidation;
+use ALF\Validations\LoginValidation;
+use ALF\Validations\RegisterValidation;
+use ALF\Validations\ResetPasswordValidation;
 
 class AuthController
 {
@@ -19,10 +19,10 @@ class AuthController
         $data = $validation->execute();
 
         if (auth()->attempt($data['email'], $data['password'])) {
-            redirect('/')->with(['success' => 'Welkom!']);
+            redirect('/')->with(['success' => 'Welkom!'])->send();
         }
 
-        redirect('/login')->with(['errors' => ['email' => ['Onjuiste e-mail of wachtwoord.']]]);
+        redirect('/login')->with(['errors' => ['email' => ['Onjuiste e-mail of wachtwoord.']]])->send();
     }
 
     public function showRegister(): string
@@ -37,13 +37,13 @@ class AuthController
         auth()->register($data['name'], $data['email'], $data['password']);
         auth()->attempt($data['email'], $data['password']);
 
-        redirect('/')->with(['success' => 'Account aangemaakt!']);
+        redirect('/')->with(['success' => 'Account aangemaakt!'])->send();
     }
 
     public function logout(): void
     {
         auth()->logout();
-        redirect('/login')->with(['success' => 'Uitgelogd.']);
+        redirect('/login')->with(['success' => 'Uitgelogd.'])->send();
     }
 
     public function showForgot(): string
@@ -56,7 +56,7 @@ class AuthController
         $data = $validation->execute();
         auth()->forgot($data['email']);
 
-        redirect('/login')->with(['success' => 'Als dit e-mailadres bestaat, is er een reset-link verzonden.']);
+        redirect('/login')->with(['success' => 'Als dit e-mailadres bestaat, is er een reset-link verzonden.'])->send();
     }
 
     public function showReset(): string
@@ -72,9 +72,9 @@ class AuthController
         $data = $validation->execute();
 
         if (auth()->reset($data['email'], $data['token'], $data['password'])) {
-            redirect('/login')->with(['success' => 'Wachtwoord gewijzigd. Je kunt nu inloggen.']);
+            redirect('/login')->with(['success' => 'Wachtwoord gewijzigd. Je kunt nu inloggen.'])->send();
         }
 
-        redirect('/reset-password')->with(['errors' => ['token' => ['Deze reset-link is ongeldig of verlopen.']]]);
+        redirect('/reset-password')->with(['errors' => ['token' => ['Deze reset-link is ongeldig of verlopen.']]])->send();
     }
 }

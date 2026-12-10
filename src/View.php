@@ -1,7 +1,7 @@
 <?php
 namespace ALF;
 
-use \ALF\traits\InstanceObject;
+use \ALF\Traits\InstanceObject;
 use \Twig\Environment;
 use \Twig\Loader\FilesystemLoader;
 use Twig\TwigFunction;
@@ -16,7 +16,7 @@ class View {
     public function load(string $path) {
         $path = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
         $localPath = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $_SERVER['DOCUMENT_ROOT'] . '/app/views/');
-        $packagePath = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $_SERVER['DOCUMENT_ROOT'] . '/vendor/wijnandmet/alfphp-framework/src/views/');
+        $packagePath = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, __DIR__ . '/views/');
         $dir = $localPath;
         if (!file_exists($localPath . ltrim($path, '/') . '.twig') && file_exists($packagePath . ltrim($path, '/') . '.twig')) {
             $dir = $packagePath;

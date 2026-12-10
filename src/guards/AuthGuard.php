@@ -1,11 +1,11 @@
 <?php
-namespace ALF;
+namespace ALF\Guards;
 
 class AuthGuard extends Guard {
 
     public function handle($continue) {
         if (!auth()->check()) {
-            redirect('/login');
+            redirect('/login')->send();
         }
         return $continue();
     }

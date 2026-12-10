@@ -1,5 +1,5 @@
 <?php
-namespace ALF\traits;
+namespace ALF\Traits;
 trait InstanceObject
 {
 

@@ -1,5 +1,5 @@
 <?php
-namespace ALF\database;
+namespace ALF\Database;
 
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;

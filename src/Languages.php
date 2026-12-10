@@ -1,7 +1,7 @@
 <?php
 namespace ALF;
 
-use ALF\traits\InstanceObject;
+use ALF\Traits\InstanceObject;
 
 class Languages {
 

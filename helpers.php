@@ -48,7 +48,7 @@ if (!function_exists('env')) {
 }
 
 if (!function_exists('lang')) {
-    function lang($key, $defaultValue)
+    function lang($key, $defaultValue = null)
     {
         if (KeyValue::has('lang', $key)) {
             return KeyValue::get('lang', $key);
@@ -181,10 +181,6 @@ if (!function_exists('vite')) {
 		}
 		return '<link href="' . ($production ? '/build/' : 'http://localhost:5173/') . $manifest[$entry]['file'] . ($production ? '' : '?v=' . time()) . '" rel="stylesheet">';
 	}
-}
-
-if (!function_exists('redirect')) {
-
 }
 
 if (!function_exists('plural')) {

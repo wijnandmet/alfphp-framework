@@ -74,7 +74,7 @@ class Validation {
 
         if (!empty($this->_errors)) {
             $back = $_SERVER['HTTP_REFERER'] ?? '/';
-            redirect($back, ['errors' => $this->_errors] + $data);
+            redirect($back, ['errors' => $this->_errors] + $data)->send();
         }
 
         return $this->_validated;

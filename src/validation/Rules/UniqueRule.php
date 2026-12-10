@@ -1,7 +1,7 @@
 <?php
 namespace ALF\Validation\rules;
 
-use ALF\database\Query;
+use ALF\Database\Query;
 
 class UniqueRule {
     public function validate(mixed $value, array $params, array $data, string $field) {

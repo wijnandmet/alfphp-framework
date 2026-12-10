@@ -1,8 +1,8 @@
 <?php
 namespace ALF\Toolman\Actions;
 
-use ALF\Route;
-use ALF\toolman\ActionInterface;
+use ALF\Routes\Route;
+use ALF\Toolman\ActionInterface;
 
 class RouteList implements ActionInterface {
 

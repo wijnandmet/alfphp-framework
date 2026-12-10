@@ -1,11 +1,11 @@
 <?php
 
-namespace ALF\database;
+namespace ALF\Database;
 
 
 class Model
 {
-	use \ALF\traits\Inflator;
+	use \ALF\Traits\Inflator;
 
     public string $table = '';
 
@@ -16,6 +16,8 @@ class Model
     public bool $softDeletes = false;
 
 	public array $_data = [];
+
+	public array $_relations = [];
 
 	public function __construct() {
 		if ($this->table === '') {
@@ -30,25 +32,36 @@ class Model
         return (new Query(static::class));
     }
 
-    public function hasOne(String $class, $columnname = null) {
-        $mdl = new $class;
-
-        if ($columnname === null) {
-            $columnname = $mdl->getTable() . '_id';
-        }
-
-        // @TODO: haal de relatie-item op
-        return null;
+    public function hasOne(string $class, ?string $columnname = null): Relation {
+        return new Relation($this, 'hasOne', $class, $columnname);
     }
 
-    public function hasMany(String $class, $columnname = null) {
-        $mdl = new $class;
-        if ($columnname === null) {
-            $columnname = $this->getTable() . '_id';
-        }
+    public function hasMany(string $class, ?string $columnname = null): Relation {
+        return new Relation($this, 'hasMany', $class, $columnname);
+    }
 
-        // @TODO: haal de relatie-items op
-        return null;
+    public function hasManyThrough(string $class, string $through, ?string $thisColumn = null, ?string $relatedColumn = null): Relation {
+        return new Relation($this, 'hasManyThrough', $class, $thisColumn, $through, $relatedColumn);
+    }
+
+    /**
+     * Benoemde relaties: methoden op het model die een Relation teruggeven.
+     * Bijv. public function category() { return $this->hasOne(CategoryModel::class); }
+     */
+    public function relation(string $name): ?Relation {
+        if (!method_exists($this, $name)) {
+            return null;
+        }
+        try {
+            $relation = $this->$name();
+        } catch (\Throwable) {
+            return null;
+        }
+        if (!$relation instanceof Relation) {
+            return null;
+        }
+        $relation->_name = $name;
+        return $relation;
     }
 
 	public static function fill($data) {
@@ -73,11 +86,18 @@ class Model
 
 
 	public function __get($name) {
-		return $this->_data[$name];
+		if (array_key_exists($name, $this->_data)) {
+			return $this->_data[$name];
+		}
+		$relation = $this->relation($name);
+		if ($relation !== null) {
+			return $relation->get();
+		}
+		return $this->_data[$name] ?? null;
 	}
 
 	public function __isset($name) {
-		return isset($this->_data[$name]);
+		return isset($this->_data[$name]) || $this->relation($name) !== null;
 	}
 
 	public function __set($key, $value) {
@@ -98,6 +118,11 @@ class Model
     {
         if (method_exists($this, $name)) {
             return $this->$name(...$arguments);
+        }
+
+        $relation = $this->relation($name);
+        if ($relation !== null) {
+            return $relation;
         }
 
         throw new \Exception('Could not load ' . $name . ' of class ' . __CLASS__ . ' because it does not exist');

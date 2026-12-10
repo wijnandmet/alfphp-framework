@@ -1,6 +1,6 @@
 <?php
 
-namespace ALF\traits;
+namespace ALF\Traits;
 
 use Doctrine\Inflector\Inflector;
 use \Doctrine\Inflector\InflectorFactory;
@@ -14,8 +14,8 @@ trait Inflator
 	}
 
 	public function removeEndWord(string $fullWords, string $word) {
-		if (substr($fullWords, 0, 5) === $word) {
-			return substr($fullWords, 0, strlen($fullWords) - strlen($word));
+		if (str_ends_with($fullWords, $word)) {
+			return substr($fullWords, 0, -strlen($word));
 		}
 		return $fullWords;
 	}
@@ -27,7 +27,7 @@ trait Inflator
 
 	public function singularize(string $word) {
 		$this->loadInflator();
-		return $this->_inflator->pluralize($word);
+		return $this->_inflator->singularize($word);
 	}
 
 	public function classify(string $word) {

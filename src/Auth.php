@@ -1,8 +1,9 @@
 <?php
 namespace ALF;
 
-use ALF\database\Query;
-use App\models\UserModel;
+use ALF\Database\Query;
+use ALF\Routes\Route;
+use App\Models\UserModel;
 
 class Auth {
 
@@ -81,6 +82,7 @@ class Auth {
 
         $query = new Query;
         $query->execute('DELETE FROM `password_resets` WHERE `email` = :email', ['email' => $email]);
+        $query->execute('DELETE FROM `password_resets` WHERE `expires_at` < :now', ['now' => date('Y-m-d H:i:s')]);
         $query->execute(
             'INSERT INTO `password_resets` (`email`, `token`, `expires_at`) VALUES (:email, :token, :expires_at)',
             ['email' => $email, 'token' => $hashed, 'expires_at' => $expires]
@@ -122,6 +124,7 @@ class Auth {
         $user->save();
 
         $query->execute('DELETE FROM `password_resets` WHERE `email` = :email', ['email' => $email]);
+        $query->execute('DELETE FROM `password_resets` WHERE `expires_at` < :now', ['now' => date('Y-m-d H:i:s')]);
 
         return true;
     }

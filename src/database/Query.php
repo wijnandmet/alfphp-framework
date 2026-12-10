@@ -1,6 +1,6 @@
 <?php
 
-namespace ALF\database;
+namespace ALF\Database;
 
 class Query
 {
@@ -15,6 +15,8 @@ class Query
 		'group' => [],
 		'limit' => null
 	];
+
+	protected array $_with = [];
 
 	public function __construct($mdl = null) {
 		if ($mdl) {
@@ -48,11 +50,29 @@ class Query
 					$list[] = $model;
 				}
 			}
+			$this->eagerLoad($list);
 			return $list;
 		}
 
 		return $results;
     }
+
+	public function with(array|string $relations) {
+		$this->_with = array_merge($this->_with, (array) $relations);
+		return $this;
+	}
+
+	private function eagerLoad(array $models): void {
+		if (empty($this->_with) || empty($models)) {
+			return;
+		}
+		foreach ($this->_with as $name) {
+			$relation = $this->_mdl->relation($name);
+			if ($relation !== null) {
+				$relation->eager($models);
+			}
+		}
+	}
 
 	public function table(string $table) {
 		$this->table = $table;
@@ -66,15 +86,22 @@ class Query
 
 
 
-	public function join($table, $keyValues) {
-		$this->_querybuilder['joins'][$table] = [
-			'keyValues' => $keyValues
+	public function join(string $table, string $left, string $right, string $type = 'INNER') {
+		$this->_querybuilder['joins'][] = [
+			'type' => strtoupper($type),
+			'table' => $table,
+			'column-left' => $left,
+			'column-right' => $right,
 		];
 		return $this;
 	}
 
 	public function select($keyValues) {
-		$this->_querybuilder['select'] = [...$this->_querybuilder['select'], $keyValues];
+		$current = $this->_querybuilder['select'];
+		if ($current === '*') {
+			$current = [];
+		}
+		$this->_querybuilder['select'] = array_merge((array) $current, (array) $keyValues);
 		return $this;
 	}
 
@@ -232,10 +259,11 @@ class Query
 			foreach ($querybuilder['where'] as $condition) {
 				$operator = strtoupper($condition['type'] ?? '=');
 				$placeholder = ':' . preg_replace('/\W/', '_', $condition['column']) . '_' . $number;
+				$column = $this->wrapColumn($condition['column']);
 
 				switch ($operator) {
 					case 'LIKE':
-						$where[] = "`{$condition['column']}` LIKE {$placeholder}";
+						$where[] = "{$column} LIKE {$placeholder}";
 						$params[str_replace(':', '', $placeholder)] = $condition['value'];
 						break;
 
@@ -248,16 +276,16 @@ class Query
 							$params[str_replace(':', '', $ph)] = $value;
 						}
 
-						$where[] = "`{$condition['column']}` IN (" . implode(', ', $placeholders) . ")";
+						$where[] = "{$column} IN (" . implode(', ', $placeholders) . ")";
 						break;
 
 					case 'IS NULL':
 					case 'IS NOT NULL':
-						$where[] = "`{$condition['column']}` {$operator}";
+						$where[] = "{$column} {$operator}";
 						break;
 
 					default:
-						$where[] = "`{$condition['column']}` {$operator} {$placeholder}";
+						$where[] = "{$column} {$operator} {$placeholder}";
 						$params[str_replace(':', '', $placeholder)] = $condition['value'];
 				}
 				$number++;
@@ -301,13 +329,30 @@ class Query
         return $statement->fetchAll(\PDO::FETCH_ASSOC);
     }
 
+	private function wrapColumn(string $column): string {
+		return implode('.', array_map(
+			fn($part) => '`' . trim($part, '`') . '`',
+			explode('.', $column)
+		));
+	}
+
+    private static ?\PDO $pdo = null;
+
+    private static function connection(): \PDO {
+        if (self::$pdo === null) {
+            self::$pdo = new \PDO(
+                env('DB_TYPE') . ":host=" . env('DB_HOST') . ";dbname=" . env('DB_NAME'),
+                env('DB_USERNAME'),
+                env('DB_PASSWORD')
+            );
+            self::$pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+        }
+        return self::$pdo;
+    }
+
     public function execute($query, ?array $params = null, ?string $type = null) {
         try {
-            $conn = new \PDO(env('DB_TYPE') . ":host=". env('DB_HOST') . ";dbname=" . env('DB_NAME'), env('DB_USERNAME'), env('DB_PASSWORD'));
-            $conn->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
-
-
-            // Direct interpolation for schema name (ensure $dbName is whitelisted/sanitized)
+            $conn = self::connection();
 
             if ($type === null && empty($params)) {
                 $conn->exec($query);

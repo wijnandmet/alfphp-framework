@@ -1,8 +1,8 @@
 <?php
 namespace ALF\Toolman\Actions;
 
-use ALF\database\Query;
-use ALF\toolman\ActionInterface;
+use ALF\Database\Query;
+use ALF\Toolman\ActionInterface;
 
 class DatabaseUpdate extends Query implements ActionInterface {
 

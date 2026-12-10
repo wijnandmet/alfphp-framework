@@ -2,7 +2,7 @@
 
 namespace ALF;
 
-use ALF\traits\InstanceObject;
+use ALF\Traits\InstanceObject;
 
 class App
 {
@@ -42,13 +42,13 @@ class App
             }
 
             if ($type !== null && class_exists($type)) {
-                if (isset($routeParams[$name]) && is_subclass_of($type, \ALF\database\Model::class)) {
+                if (isset($routeParams[$name]) && is_subclass_of($type, \ALF\Database\Model::class)) {
                     $value = $this->resolveModelParameter($type, $routeParams[$name]);
                 } else {
                     $value = new $type();
                 }
             } else {
-                $value = $defaultValue || $routeParams[$name] ?? null;
+                $value = $routeParams[$name] ?? $defaultValue;
             }
 
             $parameters[$name] = $value;
@@ -59,7 +59,7 @@ class App
 
     private function resolveModelParameter(string $modelClass, $id)
     {
-        $results = (new \ALF\database\Query($modelClass))
+        $results = (new \ALF\Database\Query($modelClass))
             ->where('id', $id)
             ->limit(1)
             ->get();
