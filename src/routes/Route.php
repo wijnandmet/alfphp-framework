@@ -15,28 +15,108 @@ class Route {
     static $_guardStack = [];
     static $_fallback = null;
     static $_csrfExempt = [];
+    static $_routesLoaded = false;
 
     public static function routes() {
-        $root = PHP_SAPI === 'cli' ? getcwd() : $_SERVER['DOCUMENT_ROOT'];
-        $path = rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'routes.php';
-        require_once($path);
+        self::ensureRoutesLoaded();
         return self::$_routes;
     }
 
     public static function guards() {
-        self::routes();
+        self::ensureRoutesLoaded();
         return self::$_guards;
     }
 
     public static function getFallback() {
-        self::routes();
+        self::ensureRoutesLoaded();
         return self::$_fallback;
+    }
+
+    private static function routesFile(): string {
+        $root = PHP_SAPI === 'cli' ? getcwd() : $_SERVER['DOCUMENT_ROOT'];
+        return rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'routes.php';
+    }
+
+    private static function ensureRoutesLoaded(): void {
+        if (self::$_routesLoaded) {
+            return;
+        }
+        self::$_routesLoaded = true;
+
+        $cacheFile = self::cachePath();
+        if (env('PRODUCTION') && file_exists($cacheFile)) {
+            $cached = require $cacheFile;
+            self::$_routes = $cached['routes'];
+            self::$_guards = $cached['guards'];
+            self::$_csrfExempt = $cached['csrf_exempt'];
+            self::$_fallback = $cached['fallback'];
+            return;
+        }
+
+        require_once(self::routesFile());
+    }
+
+    public static function cachePath(): string {
+        $root = PHP_SAPI === 'cli' ? getcwd() : $_SERVER['DOCUMENT_ROOT'];
+        return rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'cache' . DIRECTORY_SEPARATOR . 'routes.php';
+    }
+
+    public static function cache(): string {
+        self::flush();
+        require(self::routesFile());
+        self::$_routesLoaded = true;
+
+        foreach (self::$_routes as $method => $list) {
+            foreach ($list as $uri => $handler) {
+                if ($handler instanceof \Closure) {
+                    throw new \RuntimeException('Cannot cache routes: closure route found at ' . $method . ' ' . $uri);
+                }
+            }
+        }
+        if (self::$_fallback instanceof \Closure) {
+            throw new \RuntimeException('Cannot cache routes: fallback is a closure');
+        }
+
+        $data = [
+            'routes' => self::$_routes,
+            'guards' => self::$_guards,
+            'csrf_exempt' => self::$_csrfExempt,
+            'fallback' => self::$_fallback,
+        ];
+
+        $file = self::cachePath();
+        $dir = dirname($file);
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+
+        $export = var_export($data, true);
+        file_put_contents($file, "<?php\nreturn {$export};\n");
+
+        return $file;
+    }
+
+    public static function clearCache(): bool {
+        $file = self::cachePath();
+        if (!file_exists($file)) {
+            return false;
+        }
+        return unlink($file);
+    }
+
+    public static function flush(): void {
+        self::$_routes = [];
+        self::$_guards = [];
+        self::$_prefixStack = [];
+        self::$_guardStack = [];
+        self::$_fallback = null;
+        self::$_csrfExempt = [];
+        self::$_routesLoaded = false;
     }
 
     private function load() {
         \ALF\Debug::start();
-        $path = rtrim($_SERVER['DOCUMENT_ROOT'], DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'routes.php';
-        require_once($path);
+        self::ensureRoutesLoaded();
 
         $uri = '/' . Request::get('url');
         $method = Request::get('method');

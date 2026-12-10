@@ -20,6 +20,8 @@ class RouteList implements ActionInterface {
             foreach ($list as $uri => $handler) {
                 if (is_array($handler)) {
                     $handler = $handler[0] . '@' . $handler[1];
+                } elseif ($handler instanceof \Closure) {
+                    $handler = 'Closure';
                 }
                 $guardList = $guards[$method][$uri] ?? [];
                 if (!empty($guardList)) {
@@ -32,7 +34,7 @@ class RouteList implements ActionInterface {
 
         $fallback = Route::getFallback();
         if ($fallback !== null) {
-            $handler = is_array($fallback) ? $fallback[0] . '@' . $fallback[1] : (string) $fallback;
+            $handler = is_array($fallback) ? $fallback[0] . '@' . $fallback[1] : ($fallback instanceof \Closure ? 'Closure' : (string) $fallback);
             $guardList = $guards['FALLBACK']['FALLBACK'] ?? [];
             if (!empty($guardList)) {
                 $guardNames = array_map(fn($g) => (new \ReflectionClass($g))->getShortName(), $guardList);

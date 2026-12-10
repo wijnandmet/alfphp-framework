@@ -4,7 +4,7 @@ use ALF\KeyValue;
 if (!function_exists('shutdown')) {
     function shutdown() {
         $error = error_get_last();
-        if ($error) {
+        if ($error && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) {
             ob_end_clean();
             http_response_code(404);
 
@@ -41,6 +41,9 @@ if (!function_exists('env')) {
         }
         if (is_array($value)) {
             KeyValue::setArray('env', $value);
+            $debug = in_array(strtolower((string) (KeyValue::get('env', 'DEBUG') ?? '')), ['1', 'true', 'yes', 'on'], true);
+            ini_set('display_errors', $debug ? '1' : '0');
+            ini_set('display_startup_errors', $debug ? '1' : '0');
         } else {
             KeyValue::set('env', $key, $value);
         }

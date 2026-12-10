@@ -28,7 +28,7 @@
     <main>
         <h1>{{ lang('error.title', 'Error') }}</h1>
 
-        {% if (env('DEBUG')) %}
+        {% if env('DEBUG') in ['1', 'true', 'yes', 'on'] %}
             <p>{{ error.message }} </p>
 
             {% if (error.trace) %}
